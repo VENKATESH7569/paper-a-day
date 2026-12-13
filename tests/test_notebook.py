@@ -19,7 +19,7 @@ def test_offline_exports_cite_pages_and_log_once(tmp_path):
     assert day == record(tmp_path, SAMPLE, n)[0] == 1
     assert "The puzzle" in (dest / "blog-draft.md").read_text()
     assert "Example Research Group" in (dest / "citation.bib").read_text()
-    assert (dest / "note.md").read_text().count("Day 1/100") == 1
+    assert (dest / "note.md").read_text(encoding="utf-8").count("Day 1/100") == 1
     with sqlite3.connect(tmp_path / "reading.sqlite3") as db:
         assert db.execute("SELECT COUNT(*) FROM papers").fetchone()[0] == 1
 
@@ -110,3 +110,31 @@ def test_real_pdf_text_retains_page_location():
     writer.write(out)
     paper = from_pdf(out.getvalue(), "fixture.pdf")
     assert make_notes(paper)["Key results"].endswith("[p. 2]")
+
+
+def test_log_csv_preserves_titles_and_day_order(tmp_path, monkeypatch, capsys):
+    import csv
+    from dataclasses import replace
+
+    from paperaday.cli import main
+
+    args = ["paper-a-day", "log", "--home", str(tmp_path)]
+    monkeypatch.setattr("sys.argv", args + ["--csv"])
+    main()
+    assert capsys.readouterr().out == "day,source_id,title\n"
+    assert not (tmp_path / "reading.sqlite3").exists()
+    paper = replace(SAMPLE, title='Queues, "batches" and delays')
+    for item in (paper, paper, replace(SAMPLE, key="another")):
+        record(tmp_path, item, make_notes(item))
+    main()
+    assert list(csv.reader(io.StringIO(capsys.readouterr().out))) == [
+        ["day", "source_id", "title"],
+        ["1", paper.key, paper.title],
+        ["2", "another", SAMPLE.title],
+    ]
+    monkeypatch.setattr("sys.argv", args)
+    main()
+    assert capsys.readouterr().out.splitlines() == [
+        f"Day 1/100: {paper.title}",
+        f"Day 2/100: {SAMPLE.title}",
+    ]

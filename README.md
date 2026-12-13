@@ -23,6 +23,7 @@ git clone https://github.com/bhav1212/paper-a-day.git
 cd paper-a-day
 uv run --locked paper-a-day sample
 uv run --locked paper-a-day log
+uv run --locked paper-a-day log --csv > reading-log.csv
 uv run --locked streamlit run app.py
 ```
 
