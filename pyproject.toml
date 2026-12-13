@@ -1,0 +1,26 @@
+[project]
+name = "paper-a-day"
+version = "0.1.0"
+description = "An evidence-linked reading notebook for a hundred-paper challenge."
+requires-python = ">=3.12,<3.14"
+license = "MIT"
+dependencies = ["defusedxml>=0.7,<1", "filelock>=3.16,<4", "httpx>=0.27,<1", "pypdf>=6,<8", "python-dotenv>=1,<2", "streamlit>=1.45,<2"]
+
+[project.optional-dependencies]
+model = ["litellm>=1.75,<2"]
+
+[project.scripts]
+paper-a-day = "paperaday.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/paperaday"]
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
