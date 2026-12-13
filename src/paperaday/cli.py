@@ -1,4 +1,5 @@
 import argparse
+import csv
 import os
 import sqlite3
 from contextlib import closing
@@ -25,17 +26,32 @@ def main():
     parser.add_argument(
         "--model", action="store_true", help="Use the explicitly configured model"
     )
+    parser.add_argument(
+        "--csv", action="store_true", help="Print the reading log as CSV"
+    )
     args = parser.parse_args()
+    if args.csv and args.input != "log":
+        parser.error("--csv requires the log command")
     try:
         if args.input == "log":
-            if not (args.home / "reading.sqlite3").exists():
-                print("No papers logged.")
+            path = args.home / "reading.sqlite3"
+            if args.csv:
+                import sys
+
+                writer = csv.writer(sys.stdout, lineterminator="\n")
+                writer.writerow(["day", "source_id", "title"])
+            if not path.exists():
+                if not args.csv:
+                    print("No papers logged.")
                 return
-            with closing(sqlite3.connect(args.home / "reading.sqlite3")) as db:
-                for day, title in db.execute(
-                    "SELECT day,title FROM papers ORDER BY day"
+            with closing(sqlite3.connect(path)) as db:
+                for day, key, title in db.execute(
+                    "SELECT day, key, title FROM papers ORDER BY day"
                 ):
-                    print(f"Day {day}/100: {title}")
+                    if args.csv:
+                        writer.writerow([day, key, title])
+                    else:
+                        print(f"Day {day}/100: {title}")
             return
         if args.input == "sample":
             paper = SAMPLE
